@@ -62,3 +62,9 @@ Check the local branch against origin/main, inspect the release record below, an
 - [x] 24 tests passed. Lint and production build passed. Dependency audit reported zero known vulnerabilities.
 - The independent calls run concurrently against the same model. The earlier Incomplete response message identified an HTTP success with incomplete candidate content or finish reason. The exact original finish reason was unavailable. A 429 takes a separate path.
 - The baseline now gets one retry after 300 ms for a transient failure or incomplete response, with a fresh 12-second timeout. A MAX_TOKENS retry increases the output cap. Authentication failures, invalid requests, all 429s and explicit provider blocks receive no retry. Production smoke results reflect final branch outcomes; the retry itself was exercised in tests.
+
+## Browser History · 7 December 2026
+
+- [x] Added a dedicated History page and browser-only storage for completed Attack Lab comparisons. Retention defaults to 50 entries and can be reduced. The list supports search, decision filters, expansion, individual deletion and confirmed clearing.
+- [x] Local verification passed with 34 tests, including 10 browser storage tests. Lint and production build passed. The dependency audit reported zero known vulnerabilities.
+- [ ] Production browser verification pending deployment.

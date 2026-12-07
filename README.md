@@ -20,7 +20,8 @@ LLM applications mix trusted instructions with user and retrieved content. Promp
 - Weighted phrase/context detectors, plus bounded Base64 and hex decoding for inspection.
 - Output redaction for the synthetic canary, selected credential patterns, email addresses, phone-like strings, JWT-like strings, and private-key blocks.
 - 30 labeled local firewall classification cases, filters, calculated recall/precision/false-positive/benign-pass metrics, latency, and JSON export.
-- No account, database, prompt history, model tools, or privileged actions.
+- **[History](https://promptshield-eta.vercel.app/history)** saves completed Attack Lab comparisons only in the current browser. Expand a record to see both responses and their sources, search by prompt or detector, and filter by decision. The default retention is 50 records. Lowering the limit removes the oldest immediately. Delete individual records or confirm **Clear history** to erase them all.
+- History uses localStorage and shares the browser profile’s access permissions. Recognized sensitive text is omitted. Storage failures leave the current comparison visible. The app has no account or history database.
 
 ## Architecture
 
