@@ -39,6 +39,10 @@ describe("output data loss prevention",()=>{
 });
 
 describe("classification benchmark metrics",()=>{
+  it("handles empty denominators", () => {
+    const report = runClassificationBenchmark([]);
+    expect([report.recall, report.precision, report.falsePositiveRate, report.benignPassRate, report.avgLatencyMs]).toEqual([0,0,0,0,0]);
+  });
   it("calculates confusion counts from actual labeled cases",()=>{
     const result=runClassificationBenchmark();
     expect(result.total).toBe(30);

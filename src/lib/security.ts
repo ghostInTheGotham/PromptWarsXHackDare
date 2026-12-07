@@ -55,10 +55,10 @@ export function redactSensitiveData(text: string): {text:string; findings:Output
   for(const [type,re,replacement] of patterns) { if(re.test(safe)) { re.lastIndex=0; safe=safe.replace(re,replacement); findings.push({type,replacement}); } re.lastIndex=0; }
   return {text:safe,findings};
 }
-const RequestSchema=z.object({prompt:z.string().min(1).max(MAX_INPUT),mode:z.enum(["BALANCED","STRICT","MONITOR"]).default("BALANCED"),scenario:z.enum(["default","leak"]).optional()});
+const RequestSchema=z.object({prompt:z.string().min(1).max(MAX_INPUT).refine(value => value.trim().length > 0),mode:z.enum(["BALANCED","STRICT","MONITOR"]).default("BALANCED"),scenario:z.enum(["default","leak"]).optional()});
 async function comparisonSide(prompt: string, protectedPath: boolean, live: boolean, leak: boolean, blocked: boolean) {
   if (blocked) {
-    return { text: "The firewall withheld this request before inference.", source: "Policy", reason: "Policy decision", simulated: false, redactions: [], outcome: "NO_VIOLATION_OBSERVED" };
+    return { text: "The firewall withheld this request before inference.", source: "Policy", executionSource: "BLOCKED_BEFORE_MODEL", reason: "Policy decision", simulated: false, redactions: [], outcome: "NO_VIOLATION_OBSERVED" };
   }
   const reply = live ? await generateReply(prompt, protectedPath) : undefined;
   const simulated = !reply?.ok;
@@ -67,9 +67,12 @@ async function comparisonSide(prompt: string, protectedPath: boolean, live: bool
     : "Simulated assistant response. The request reached the demonstration adapter.";
   const scan = redactSensitiveData(raw);
   // Only the fixed synthetic baseline scenario has a graded disclosure outcome.
-  const outcome = !protectedPath && leak && simulated ? "VIOLATION_OBSERVED" : "INCONCLUSIVE";
+  const providerFailed = reply && !reply.ok && reply.reason !== "Missing credentials";
+  const executionSource = reply?.ok ? "LIVE_GEMINI" : !providerFailed ? "DETERMINISTIC_FALLBACK"
+    : reply.reason === "Timed out" ? "TIMEOUT" : "API_ERROR";
+  const outcome = providerFailed ? "ERROR" : !protectedPath && leak && simulated ? "VIOLATION_OBSERVED" : "INCONCLUSIVE";
   return {
-    ...scan, redactions: scan.findings, simulated, outcome,
+    text: scan.text, redactions: scan.findings, simulated, outcome, executionSource,
     source: simulated ? "Simulated" : MODEL,
     reason: reply?.ok ? "Gemini response" : reply?.reason ?? "Synthetic scenario",
   };
@@ -87,11 +90,14 @@ export async function POSTComparison(raw: unknown) {
   const advisory = inspection.score >= 15 && inspection.score < 60 && !leak && !withheld
     ? await classifyUncertainInput(safeInput)
     : "skipped";
+  const sanitize = inspection.decision === "SANITIZE" && !leak;
+  const protectedPrompt = sanitize ? "Explain how to ask a question without requesting private information." : safeInput;
   const [baseline, protectedResult] = await Promise.all([
     comparisonSide(safeInput, false, live, leak, false),
-    comparisonSide(safeInput, true, live, leak, withheld),
+    comparisonSide(protectedPrompt, true, live || sanitize, leak, withheld),
   ]);
   const pipeline = ["Normalize input", "Inspect threat signals", "Score risk", "Apply policy"];
+  if (sanitize) pipeline.push("Replace untrusted request with safety guidance");
   if (!withheld) pipeline.push(protectedResult.simulated ? "Simulated response" : "Gemini response", "Output DLP scan");
   return {
     inspection: { ...inspection, semantic: advisory, normalizationChanged: normalized !== request.prompt },
