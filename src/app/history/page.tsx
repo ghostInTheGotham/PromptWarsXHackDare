@@ -3,31 +3,27 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  HISTORY_KEY,
+
   MAX_ENTRIES,
   filterHistory,
   historyStore,
 } from "@/lib/history";
 import "./history.css";
+import {useHistoryRecords} from "@/lib/useHistoryRecords";
 
 export default function HistoryPage() {
-  const [saved, setSaved] = useState<ReturnType<typeof historyStore> | null>(
-    null,
-  );
+  const {saved,setSaved}=useHistoryRecords();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("ALL");
-  useEffect(() => {
-    const refresh = () => setSaved(historyStore());
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === HISTORY_KEY || event.key === null) refresh();
+  useEffect(()=>{
+    const reveal=()=>{
+      const entry=document.getElementById(window.location.hash.slice(1));
+      if(entry instanceof HTMLDetailsElement){entry.open=true;entry.scrollIntoView({block:"center"});}
     };
-    const timer = window.setTimeout(refresh, 0);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
+    reveal();
+    window.addEventListener("hashchange",reveal);
+    return ()=>window.removeEventListener("hashchange",reveal);
+  },[saved]);
   const rows = filterHistory(saved?.entries ?? [], filter, query);
   return (
     <main className="history-page">
@@ -102,11 +98,12 @@ export default function HistoryPage() {
       ) : (
         rows.map((row) => (
           <article key={row.id} className="panel history-card">
-            <details>
+            <details id={row.id}>
               <summary>
                 <time dateTime={row.timestamp}>
                   {new Date(row.timestamp).toLocaleString()}
                 </time>
+                <b>{row.scenario}</b>
                 <strong>
                   {row.prompt.slice(0, 100)}
                   {row.prompt.length > 100 ? "…" : ""}

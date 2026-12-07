@@ -114,6 +114,7 @@ export function historyStore(change?: Mutation, storage?: Storage): State {
       HISTORY_KEY,
       JSON.stringify({ version: 1, limit: next.limit, entries: next.entries }),
     );
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("promptshield:history-change"));
     return { ...next, notice: "" };
   } catch {
     return {

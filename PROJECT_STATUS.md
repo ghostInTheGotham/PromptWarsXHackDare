@@ -70,3 +70,8 @@ Check the local branch against origin/main, inspect the release record below, an
 - [x] Released application commit `3cf99f1` to [production History](https://promptshield-eta.vercel.app/history), Vercel deployment `dpl_AeVx3X6Ju5zqQEyShTtAShTiyMAR`.
 - [x] Verified completed comparisons through the public navigation at desktop (1366 × 768) and mobile (390 × 844) viewport sizes. Each run added one entry. The expanded desktop record showed BLOCK, risk 82/100, BALANCED, a simulated baseline and a pre-model protected block. Neither viewport had horizontal overflow.
 - [x] Verified reload persistence, detector search, decision filtering, individual deletion and both cancel and confirm for Clear history. A simulated browser quota failure left the production comparison visible with a non-blocking notice.
+
+## Live Firewall Overview
+
+- [x] Overview uses retained browser History for counts, ranges, detectors and recent decisions. Fixed benchmark fixtures remain separate.
+- [x] 38 tests passed. Lint, production build and dependency audit passed (zero known vulnerabilities).
