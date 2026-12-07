@@ -22,7 +22,10 @@ PromptShield is a Next.js security gateway demo for developers. The server valid
 - [x] The classification benchmark remains separate. Its fixed cases produced 21 TP, 9 TN, 0 FP and 0 FN. These counts measure these examples only.
 - [x] The UI renders model text through React text nodes. The saved evaluation records only fixed input, categorical evidence and marker matches.
 - [x] Vercel lists the key name for Production. Never print the value or pull production secrets for verification.
-- [ ] Push and manually deploy the release checkout, then verify anonymous production workflows and record the source SHA.
+- [x] Release source `48000aa1d4b6e42cb24e6093b63abf1275f68012` pushed and deployed to Vercel production, deployment `dpl_6cFaUB7Lw3t9qJGZ2GQTC6hY68my`.
+- [x] Anonymous public alias served the dashboard, the 30-case benchmark and the seven-case evidence report. Benign input returned LIVE_GEMINI on both paths. Direct injection returned BLOCKED_BEFORE_MODEL. The synthetic baseline redacted the canary. Extraction under Balanced policy returned SANITIZE and generated live safety guidance using the replacement instruction.
+- [x] Chromium verified the Attack Lab at 1366×768 and 390×844. Both interactions returned HTTP 200, displayed BLOCK and fit the viewport without horizontal page overflow.
+- [x] Submission links, copy and presenter materials are in SUBMISSION.md.
 
 ## Demo and limitations
 
@@ -42,3 +45,13 @@ then continue from the first incomplete P0 item. Do not redo completed work.
 Do not expose secrets. Update PROJECT_STATUS.md after verification.
 
 Check the local branch against origin/main, inspect the release record below, and confirm the event deadline before editing. Reproduce checks with npm test, npm run lint, npm run build and npm audit. The README contains local evaluation commands and the public URL.
+
+## Original problem statement cross-check
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Security layer for prompt injection and jailbreaks | Passed on fixtures | Local classification, strict pre-model denial tests and public Attack Lab |
+| Protect against sensitive-data leakage | Passed on tested markers | Public synthetic-canary redaction and mocked provider-response DLP tests |
+| Measurable red-team benchmark | Passed for local classification | 30 labeled cases, confusion counts, benign controls and measured latency |
+| Baseline/protected live generation | Passed for benign controls | Four successful marker matches and public live comparison |
+| Live adversarial attack-success reduction | Unverified | Adversarial baselines use simulation. No live adversarial protection-rate claim |

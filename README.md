@@ -102,3 +102,7 @@ To reproduce it, run `npm run build`, start `npm start -- -H 127.0.0.1 -p 34218`
 ## Hackathon compliance
 
 This is an original implementation created in the stated hackathon development period. It uses safe synthetic examples and a synthetic canary; it claims no certification, benchmark beyond its local fixture suite, or foolproof protection. Final organizer submission is handled separately.
+
+## Verified release
+
+Production source `48000aa1d4b6e42cb24e6093b63abf1275f68012` served the public dashboard, both live benign Gemini paths, pre-model injection blocking, fixed-guidance sanitization and synthetic canary redaction. Chromium exercised the lab at 1366×768 and 390×844. [Submission packet](SUBMISSION.md) · [Verification checkpoint](PROJECT_STATUS.md)
