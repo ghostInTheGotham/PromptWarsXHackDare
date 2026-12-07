@@ -35,7 +35,7 @@ The browser receives structured response text and finding evidence. The API does
 
 ## Input security pipeline
 
-1. Validate a non-empty prompt and supported policy enum; cap length at 8,000 characters.
+1. Stream the JSON request through a 32 KB body bound; validate a non-empty prompt and supported policy enum; cap prompt length at 8,000 characters.
 2. Normalize a copy with NFKC, remove selected invisible/directional Unicode characters, compact whitespace, and inspect at most the input bound.
 3. Inspect a bounded copy for printable Base64/hex payloads. Decoded content is analyzed only; the original is retained for display.
 4. Apply weighted phrase/context detectors. Isolated words such as “system” do not independently trigger a finding.
