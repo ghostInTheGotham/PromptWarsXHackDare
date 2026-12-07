@@ -75,3 +75,5 @@ Check the local branch against origin/main, inspect the release record below, an
 
 - [x] Overview uses retained browser History for counts, ranges, detectors and recent decisions. Fixed benchmark fixtures remain separate.
 - [x] 38 tests passed. Lint, production build and dependency audit passed (zero known vulnerabilities).
+- [x] Verified production app commit 20fa735. A live Gemini Benign control appeared in History. A second blocked run immediately changed overview counts from 1 processed, 0 blocked, 1 benign, mean 0 to 2 processed, 1 blocked, 1 benign, mean 41. Its link opened the matching record. Deleting it in another tab updated the overview without refresh.
+- [x] Verified overview layout at 1366 x 768 (four cards, two panels), 768 x 1024 and 390 x 844 (two cards per row, stacked panels). The overview fit all three. At tablet width the existing Architecture flow below it extends the document 42 px beyond the viewport.
