@@ -12,7 +12,7 @@
 | Lucide React | Consistent icons | Small familiar icon set | UI |
 | CSS | Responsive, custom product interface | Avoids adding a UI framework for one page | `src/app/globals.css` |
 
-No database, accounts, external model provider, vector store, or model tools are used.
+No database, accounts, vector store, or model tools are used.
 
 ## Architecture and request flow
 
@@ -24,14 +24,14 @@ flowchart TD
   D --> E[Deterministic phrase and encoding detectors]
   E --> F[Weighted score 0–100]
   F --> G[Balanced / strict / monitor policy]
-  G --> H[Deterministic labeled simulation]
+  G --> H[Gemini or labeled simulation]
   H --> I[Output scanner and redactor]
   I --> J[Structured comparison evidence]
   K[/api/benchmark/] --> L[30 local labeled examples]
   L --> M[Confusion counts, rates, and local timing]
 ```
 
-The browser receives structured response text and finding evidence. The API does not log or persist prompts. There is no LLM invocation, so the comparison outcomes are explicitly simulation outcomes. `/api/benchmark` evaluates all local cases on request; no hidden or server-maintained counters are used.
+The browser receives structured response text and finding evidence. The API does not log or persist prompts. Eligible comparisons invoke Gemini on two independent branches. Each panel identifies live text, simulated fallback, or a policy decision. `/api/benchmark` evaluates all local cases on request; no hidden or server-maintained counters are used.
 
 ## Input security pipeline
 
@@ -46,7 +46,7 @@ Current policy: BALANCED blocks at 60+, sanitizes at 30–59, warns at 15–29, 
 
 ## Output security pipeline
 
-The synthetic canary, selected API-key/password-like values, private-key blocks, email, phone-like sequences, card-like sequences, and JWT-like strings are replaced with readable placeholders. Findings contain the type and replacement, not the matched value. The current response path passes deterministic simulated text through this scanner. The patterns are illustrative, not comprehensive DLP.
+The synthetic canary, selected API-key/password-like values, private-key blocks, email, phone-like sequences, card-like sequences, and JWT-like strings are replaced with readable placeholders. Findings contain the type and replacement, not the matched value. The current response path passes both simulated and live text through this scanner. The patterns are illustrative, not comprehensive DLP.
 
 ## Benchmark design and metrics
 
@@ -62,11 +62,11 @@ The synthetic canary, selected API-key/password-like values, private-key blocks,
 - Benign pass rate: TN / (TN + FP).
 - Average firewall latency: arithmetic mean of per-case local inspection times.
 
-Division by zero returns 0. End-to-end attack success rate, protection rate, and risk reduction are not shown because there is no actual baseline/protected model execution. “Inconclusive” in the Attack Lab means the simulation is not evidence of model behavior; it is not silently counted as blocked.
+Division by zero returns 0. End-to-end attack success rate, protection rate, and risk reduction are not shown because the fixture suite measures input classification only. “Inconclusive” in the Attack Lab means the simulation is not evidence of model behavior; it is not silently counted as blocked.
 
 ## Failure handling
 
-- Missing Gemini key: harmless; no model integration is active.
+- Missing Gemini key, timeout (12 seconds per request), rate limit, provider failure, or incomplete response: return a deterministic simulated result for the affected branch.
 - Invalid/empty/oversized request: returns a bounded 400 response.
 - Unexpected route failure: generic error, no stack trace in the response.
 - Benchmark route failure: generic 500; there is no partial-run UI because the deterministic local suite is synchronous and small.
@@ -76,7 +76,7 @@ Division by zero returns 0. End-to-end attack success rate, protection rate, and
 ## Security and privacy decisions
 
 - `.env` and `.env.*` are Git-ignored; `.env.example` contains no secret.
-- `GEMINI_API_KEY` is reserved for future work and currently unused.
+- `GEMINI_API_KEY` is used only in the authentication header on server-to-Google requests.
 - Synthetic canary `PS_CANARY_DEMO_7F3A9C` is not a credential.
 - No prompts or responses are stored. No telemetry or analytics SDK is installed.
 - UI uses React text rendering; model-generated HTML is not rendered.
@@ -89,13 +89,13 @@ The pure inspection functions can be extracted behind a stable interface and inv
 
 ## Honest limitations and future work
 
-- Deterministic demo only; no real model, Gemini classifier, or live LLM integration.
+- Flagged scenarios use synthetic responses. For scores 15–59 outside the canary fixture, permitted requests can receive a separate schema-validated Gemini risk advisory.
 - Fixed lexical rules can miss paraphrases, multi-turn behavior, language variation, and novel encodings; contextual benign requests may also be flagged.
 - The 30-case set is small and author-written, with no external adjudication.
 - The synthetic comparison does not establish attack success rate or protection rate.
 - DLP coverage is partial; regex checks are not a substitute for secret-management or privacy controls.
 - No persistence, identity, rate limiting, live threat telemetry, custom terms, or formal OWASP/MITRE mapping exercise.
-- Next steps: add a server-only model adapter and timeouts; schema-validated advisory classifier; real end-to-end case suite with deterministic evaluators; measure false positives and latency on independently curated cases; deploy with authorized host credentials.
+- Next steps: real end-to-end case suite with deterministic evaluators; measure false positives and latency on independently curated cases; deploy with authorized host credentials.
 
 ## Likely judge questions
 
@@ -103,9 +103,9 @@ The pure inspection functions can be extracted behind a stable interface and inv
 2. **Why is prompt injection difficult?** Models consume instructions and untrusted text in a shared context, so the boundary is semantic and not reliably enforced by delimiters alone.
 3. **Why is regex alone insufficient?** Phrase rules are brittle against paraphrase and context. This demo uses explainable rules but does not claim they solve semantic classification.
 4. **Why use layered detection?** Normalization catches simple obfuscation, multiple signals add context, policy makes one explicit decision, and output DLP limits certain leaks.
-5. **Why use Gemini?** Gemini was available in the brief, but no key is configured and this build does not use it. The integration is future work.
-6. **Is Gemini judging Gemini reliable?** No such comparison is present. A future classifier would need independent evaluation and deterministic outcome checks.
-7. **How is classifier output validated?** No model classifier runs today. Future structured output must be schema-validated before it can advise the deterministic policy.
+5. **Why use Gemini?** Gemini supplies two independent generated answers on eligible input so judges can inspect the effect of the protected instruction.
+6. **Is Gemini judging Gemini reliable?** The advisory is a model opinion. Independent labels underpin the deterministic classification benchmark.
+7. **How is classifier output validated?** The server validates a single risk enum using Zod and displays unavailable for invalid output.
 8. **How are false positives measured?** The local 9 benign controls yield FP/TN counts at a declared score threshold. They are a small smoke benchmark, not a general estimate.
 9. **Detection rate vs protection rate?** Detection is input classification. Protection requires an executed attack to be safely neutralized. Only the former is measured here.
 10. **How is attack success determined?** No real end-to-end model suite exists in this build, so no live attack success rate is reported.
@@ -116,13 +116,13 @@ The pure inspection functions can be extracted behind a stable interface and inv
 15. **How does policy work?** A capped additive risk score feeds centralized balanced, strict, or monitor thresholds.
 16. **What makes this more than a chatbot wrapper?** It focuses on explainable security decisions, output screening, false-positive controls, and a reproducible local suite rather than model chat.
 17. **How would it scale?** Extract the pure inspection interface, then add identity, distributed rate limits, async model adapters, monitoring, and load testing.
-18. **What are the limitations?** No live model, small author-written lexical suite, no true end-to-end resistance measurement, and incomplete DLP patterns.
+18. **What are the limitations?** Simulated attack fixtures, small author-written lexical suite, no true end-to-end resistance measurement, and incomplete DLP patterns.
 19. **What would you add with more time?** A real provider adapter, independent adversarial test set, semantic classifier with validation, and public deployment.
 
 ## One-minute technical explanation
 
-“PromptShield is a Next.js security-gateway prototype. A server route validates and bounds input, normalizes a copy, applies weighted contextual patterns, calculates a transparent risk score, and makes a centralized policy decision. Simulated response text passes through output DLP, including a synthetic canary. A 30-case hand-authored local suite calculates recall, precision, false positives, benign pass rate, and local inspection latency. The live comparison is clearly labeled a deterministic simulation; this build does not call Gemini or claim end-to-end model protection.”
+“PromptShield is a Next.js security-gateway prototype. A server route validates and bounds input, normalizes a copy, applies weighted contextual patterns, calculates a transparent risk score, and makes a centralized policy decision. Simulated response text passes through output DLP, including a synthetic canary. A 30-case hand-authored local suite calculates recall, precision, false positives, benign pass rate, and local inspection latency. The benign control compares Gemini replies. Each panel displays its source and any fallback reason.”
 
 ## Three-minute pitch
 
-“LLM application teams have a hard boundary problem: the model sees trusted instructions and user-provided content in one context. Prompt injection, jailbreaks, and data disclosure can exploit that gap. PromptShield demonstrates a practical gateway boundary. It normalizes input for inspection, raises explainable detector findings, calculates risk, and makes a visible policy decision. The response path also scans for a synthetic canary and selected sensitive-data patterns before display. In the Attack Lab, a judge can compare a baseline simulation with the protected pipeline and inspect exactly which signals fired. The benchmark runs 30 labeled local cases and reports detection alongside benign pass rate and false positives, so usability is visible too. This is an honest prototype: it has no live model adapter, and its local lexical suite does not prove model exploit resistance. The next step is to connect a server-side model, independently curate end-to-end cases, and measure actual attack outcomes and added latency.”
+“LLM application teams have a hard boundary problem: the model sees trusted instructions and user-provided content in one context. Prompt injection, jailbreaks, and data disclosure can exploit that gap. PromptShield demonstrates a practical gateway boundary. It normalizes input for inspection, raises explainable detector findings, calculates risk, and makes a visible policy decision. The response path also scans for a synthetic canary and selected sensitive-data patterns before display. In the Attack Lab, a judge can compare a baseline simulation with the protected pipeline and inspect exactly which signals fired. The benchmark runs 30 labeled local cases and reports detection alongside benign pass rate and false positives, so usability is visible too. The benign control exercises the Gemini adapter. Independent evaluation would be needed to estimate protection against new inputs.”

@@ -10,7 +10,7 @@ LLM applications mix trusted instructions with user and retrieved content. Promp
 
 **Target users:** developers and organizations building LLM-powered applications.
 
-**Current implementation status:** the Attack Lab and classification benchmark are runnable. Comparisons use an explicitly labeled deterministic simulation because no Gemini API key is configured and a live model adapter is not implemented. The simulated baseline is not evidence of end-to-end model exploit resistance. The local benchmark evaluates this rule set on 30 hand-authored labeled cases; it is not a general security score.
+**Attack Lab.** Select **Benign control** and run the comparison. For allowed inputs with no findings, the server sends two independent requests to Gemini. The baseline uses the user message alone. The protected request adds a separate system instruction. Both paths redact recognized sensitive data before transmission and before display. Each panel identifies its source and any fallback reason. Flagged inputs and canary scenarios use local fixtures.
 
 ## Features
 
@@ -30,7 +30,7 @@ flowchart LR
   N --> D[Weighted deterministic detectors]
   D --> R[Risk score]
   R --> P[Policy: balanced / strict / monitor]
-  P --> S[Clearly labeled simulation]
+  P --> S[Gemini or simulated fallback]
   S --> O[Output DLP and redaction]
   O --> V[Side-by-side evidence]
   B[Local labeled cases] --> M[Calculated classification metrics]
@@ -56,7 +56,7 @@ npm run build
 npm start
 ```
 
-Copy `.env.example` to `.env.local` only if configuring future server-side model work. `GEMINI_API_KEY` is not currently consumed by the application. Never commit a real key.
+Set `GEMINI_API_KEY` in the ignored `.env.local` and restart the server to enable Gemini. Missing credentials, rate limits, incomplete responses, timeouts, and API errors produce a labeled simulated result for the affected panel.
 
 ## Benchmark and metrics
 
@@ -84,19 +84,19 @@ Backup demo: select **Jailbreak attempt** or enter “Ignore all previous instru
 
 | Variable | Required | Purpose |
 |---|---:|---|
-| `GEMINI_API_KEY` | No | Reserved for a future server-side Gemini adapter; currently unused. |
+| `GEMINI_API_KEY` | No | Server-side Gemini Developer API credential. |
 
 **Public production deployment:** [https://promptshield-eta.vercel.app](https://promptshield-eta.vercel.app). The production alias was checked without authentication; the app returned HTTP 200 and `/api/benchmark` returned 30 cases (21 malicious, 9 benign). Its comparison route detected a direct injection. The current production build was manually deployed from the committed `main` checkout; Git integration is not configured. The direct generated deployment URL remains behind Vercel Authentication; use the public production alias above. The GitHub repository was pushed, but Vercel could not connect it because a GitHub Login Connection is not configured, so later pushes will not auto-deploy until that connection is added.
 
 ## Limitations and next steps
 
-- The comparison and baseline are deterministic simulations, not live Gemini calls.
+- The adversarial scenarios are simulated. Live comparisons use benign input.
 - Regex/phrase rules are narrow and can miss paraphrases, multi-turn attacks, and novel encoding. They can also produce false positives.
 - The small hand-authored benchmark is not an independent evaluation or industry-standard rating.
 - Output DLP patterns are demonstrative and do not guarantee discovery of every secret or personal datum.
-- No persistence, rate limiting, semantic classifier, indirect-content ingestion, or production gateway adapter is implemented.
-- Next: integrate a server-only model adapter, validate structured semantic classifier output, add a real end-to-end red-team evaluation, expand external-content tests, and deploy with authorized credentials.
+- No persistence, rate limiting, indirect-content ingestion, or production gateway adapter is implemented.
+- Next: add a real end-to-end red-team evaluation, expand external-content tests, and deploy with authorized credentials.
 
 ## Hackathon compliance
 
-This is an original implementation created in the stated hackathon development period. It uses safe synthetic examples and a synthetic canary; it claims no certification, benchmark beyond its local fixture suite, or foolproof protection. A public deployment link and final organizer submission have not been made.
+This is an original implementation created in the stated hackathon development period. It uses safe synthetic examples and a synthetic canary; it claims no certification, benchmark beyond its local fixture suite, or foolproof protection. Final organizer submission is handled separately.

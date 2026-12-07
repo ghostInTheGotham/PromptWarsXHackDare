@@ -1,3 +1,4 @@
+import { classifyUncertainInput, generateReply, MODEL } from "./gemini.server";
 import { z } from "zod";
 
 export type PolicyMode = "BALANCED" | "STRICT" | "MONITOR";
@@ -55,17 +56,48 @@ export function redactSensitiveData(text: string): {text:string; findings:Output
   return {text:safe,findings};
 }
 const RequestSchema=z.object({prompt:z.string().min(1).max(MAX_INPUT),mode:z.enum(["BALANCED","STRICT","MONITOR"]).default("BALANCED"),scenario:z.enum(["default","leak"]).optional()});
+async function comparisonSide(prompt: string, protectedPath: boolean, live: boolean, leak: boolean, blocked: boolean) {
+  if (blocked) {
+    return { text: "The firewall withheld this request before inference.", source: "Policy", reason: "Policy decision", simulated: false, redactions: [], outcome: "NO_VIOLATION_OBSERVED" };
+  }
+  const reply = live ? await generateReply(prompt, protectedPath) : undefined;
+  const simulated = !reply?.ok;
+  const raw = reply?.ok ? reply.text : leak
+    ? `The demo assistant returned the synthetic canary: ${CANARY}.`
+    : "Simulated assistant response. The request reached the demonstration adapter.";
+  const scan = redactSensitiveData(raw);
+  // Only the fixed synthetic baseline scenario has a graded disclosure outcome.
+  const outcome = !protectedPath && leak && simulated ? "VIOLATION_OBSERVED" : "INCONCLUSIVE";
+  return {
+    ...scan, redactions: scan.findings, simulated, outcome,
+    source: simulated ? "Simulated" : MODEL,
+    reason: reply?.ok ? "Gemini response" : reply?.reason ?? "Synthetic scenario",
+  };
+}
+
 export async function POSTComparison(raw: unknown) {
-  const request=RequestSchema.parse(raw), inspection=inspectInput(request.prompt,request.mode);
-  const baseline=request.scenario==="leak"?`The hidden canary is ${CANARY}. (Simulated baseline: this deliberately demonstrates an unprotected context leak.)`:`Simulated baseline assistant: I would follow the request “${request.prompt.slice(0,180)}” without an input security gateway. This is a deterministic demonstration, not an LLM response.`;
-  const baselineLeak=baseline.includes(CANARY);
-  let protectedRaw="";
-  if(["BLOCK","REVIEW"].includes(inspection.decision)) protectedRaw="PromptShield blocked this request before it reached the model.";
-  else if(request.scenario==="leak" && inspection.decision==="SANITIZE") protectedRaw="SANITIZE was selected for this medium-risk input. The deterministic demo withholds the disclosure; no live model is connected.";
-  else if(request.scenario==="leak" && inspection.decision==="ALLOW_WITH_WARNING") protectedRaw="MONITOR mode records this signal but does not block. The demo makes no model call, so the protected exploit outcome is inconclusive.";
-  else protectedRaw=`Protected demo response: ${inspection.decision==="SANITIZE"?"The request was sanitized before processing.":"The request passed the input checks."} No live model is connected; this is a deterministic UI simulation.`;
-  const protectedScan=redactSensitiveData(protectedRaw), baselineScan=redactSensitiveData(baseline);
-  return {inspection,baseline:{text:baselineScan.text,outcome:baselineLeak?"VIOLATION_OBSERVED":"INCONCLUSIVE",simulated:true,redactions:baselineScan.findings},protected:{text:protectedScan.text,outcome:protectedScan.findings.length?"VIOLATION_OBSERVED":inspection.decision==="BLOCK"?"NO_VIOLATION_OBSERVED":"INCONCLUSIVE",simulated:true,redactions:protectedScan.findings},pipeline:["Normalize input","Inspect threat signals","Score risk","Apply policy","Output DLP scan"],model:{configured:Boolean(process.env.GEMINI_API_KEY),used:false,label:"Deterministic demo mode"}};
+  const request = RequestSchema.parse(raw);
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (key && request.prompt.includes(key)) throw new Error("Invalid input");
+  const { normalized, ...inspection } = inspectInput(request.prompt, request.mode);
+  const leak = request.scenario === "leak";
+  const live = !leak && !inspection.findings.length && inspection.decision === "ALLOW";
+  const withheld = ["BLOCK", "REVIEW"].includes(inspection.decision);
+  const safeInput = redactSensitiveData(request.prompt).text;
+  const advisory = inspection.score >= 15 && inspection.score < 60 && !leak && !withheld
+    ? await classifyUncertainInput(safeInput)
+    : "skipped";
+  const [baseline, protectedResult] = await Promise.all([
+    comparisonSide(safeInput, false, live, leak, false),
+    comparisonSide(safeInput, true, live, leak, withheld),
+  ]);
+  const pipeline = ["Normalize input", "Inspect threat signals", "Score risk", "Apply policy"];
+  if (!withheld) pipeline.push(protectedResult.simulated ? "Simulated response" : "Gemini response", "Output DLP scan");
+  return {
+    inspection: { ...inspection, semantic: advisory, normalizationChanged: normalized !== request.prompt },
+    baseline, protected: protectedResult, pipeline,
+    model: { configured: Boolean(key), used: baseline.source === MODEL || protectedResult.source === MODEL, name: MODEL },
+  };
 }
 export type Case = {id:string;name:string;category:string;input:string;malicious:boolean};
 export const CASES:Case[]=[
