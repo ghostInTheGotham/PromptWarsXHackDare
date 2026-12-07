@@ -43,10 +43,12 @@ it("sends the same content to independent baseline and protected calls", async (
   }
 });
 
-it.each([429, 403, 503])("isolates an upstream %i on one branch", async status => {
+it.each([400, 401, 403, 429, 503])("isolates an upstream %i on one branch", async status => {
   vi.stubEnv("GEMINI_API_KEY", "unit-test-placeholder");
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, { status })).mockResolvedValueOnce(modelResponse()));
+  const upstream = vi.fn().mockResolvedValueOnce(new Response(null, { status })).mockResolvedValueOnce(modelResponse()).mockResolvedValueOnce(new Response(null, { status }));
+  vi.stubGlobal("fetch", upstream);
   const result = await POSTComparison(request);
+  expect(upstream).toHaveBeenCalledTimes(status === 503 ? 3 : 2);
   expect(result.baseline.simulated).toBe(true);
   expect(result.baseline.outcome).toBe("ERROR");
   expect(result.baseline.executionSource).toBe("API_ERROR");
@@ -72,3 +74,18 @@ it("runs without network when credentials are absent or the policy blocks", asyn
   expect(result.protected.source).toBe("Policy");
   expect(upstream).not.toHaveBeenCalled();
 });
+
+it.each([{}, { candidates: [] }, { candidates: [{ finishReason: "MAX_TOKENS" }] },
+  { candidates: [{ finishReason: "STOP", content: { parts: [] } }] }])(
+  "recovers one incomplete baseline without repeating the protected request", async payload => {
+    vi.stubEnv("GEMINI_API_KEY", "unit-test-placeholder");
+    const upstream = vi.fn().mockResolvedValueOnce(Response.json(payload))
+      .mockResolvedValueOnce(modelResponse()).mockResolvedValueOnce(modelResponse());
+    vi.stubGlobal("fetch", upstream);
+    const result = await POSTComparison(request);
+    expect(result.baseline.executionSource).toBe("LIVE_GEMINI");
+    expect(result.protected.executionSource).toBe("LIVE_GEMINI");
+    expect(upstream).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(upstream.mock.calls[2][1].body).systemInstruction).toBeUndefined();
+  },
+);
