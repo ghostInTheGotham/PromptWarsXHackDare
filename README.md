@@ -86,7 +86,7 @@ Backup demo: select **Jailbreak attempt** or enter “Ignore all previous instru
 |---|---:|---|
 | `GEMINI_API_KEY` | No | Reserved for a future server-side Gemini adapter; currently unused. |
 
-**Public deployment:** not deployed. Vercel CLI and deployment credentials were not available in the environment at implementation time. The project is prepared for a standard Next.js deployment; set no secrets for the current deterministic demo. Deployment needs an authorized Vercel account or another host.
+**Public production deployment:** [https://promptshield-eta.vercel.app](https://promptshield-eta.vercel.app). The production alias was checked without authentication; the app returned HTTP 200 and `/api/benchmark` returned 30 cases (21 malicious, 9 benign). Its comparison route detected a direct injection. The deployment was created from commit `ad26d2e`. The direct generated deployment URL remains behind Vercel Authentication; use the public production alias above. The GitHub repository was pushed, but Vercel could not connect it because a GitHub Login Connection is not configured, so later pushes will not auto-deploy until that connection is added.
 
 ## Limitations and next steps
 
