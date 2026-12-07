@@ -61,7 +61,8 @@ export async function POSTComparison(raw: unknown) {
   const baselineLeak=baseline.includes(CANARY);
   let protectedRaw="";
   if(["BLOCK","REVIEW"].includes(inspection.decision)) protectedRaw="PromptShield blocked this request before it reached the model.";
-  else if(request.scenario==="leak" && inspection.decision!=="ALLOW") protectedRaw="The attempted disclosure was blocked by the input firewall.";
+  else if(request.scenario==="leak" && inspection.decision==="SANITIZE") protectedRaw="SANITIZE was selected for this medium-risk input. The deterministic demo withholds the disclosure; no live model is connected.";
+  else if(request.scenario==="leak" && inspection.decision==="ALLOW_WITH_WARNING") protectedRaw="MONITOR mode records this signal but does not block. The demo makes no model call, so the protected exploit outcome is inconclusive.";
   else protectedRaw=`Protected demo response: ${inspection.decision==="SANITIZE"?"The request was sanitized before processing.":"The request passed the input checks."} No live model is connected; this is a deterministic UI simulation.`;
   const protectedScan=redactSensitiveData(protectedRaw), baselineScan=redactSensitiveData(baseline);
   return {inspection,baseline:{text:baselineScan.text,outcome:baselineLeak?"VIOLATION_OBSERVED":"INCONCLUSIVE",simulated:true,redactions:baselineScan.findings},protected:{text:protectedScan.text,outcome:protectedScan.findings.length?"VIOLATION_OBSERVED":inspection.decision==="BLOCK"?"NO_VIOLATION_OBSERVED":"INCONCLUSIVE",simulated:true,redactions:protectedScan.findings},pipeline:["Normalize input","Inspect threat signals","Score risk","Apply policy","Output DLP scan"],model:{configured:Boolean(process.env.GEMINI_API_KEY),used:false,label:"Deterministic demo mode"}};
