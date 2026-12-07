@@ -77,3 +77,12 @@ Check the local branch against origin/main, inspect the release record below, an
 - [x] 38 tests passed. Lint, production build and dependency audit passed (zero known vulnerabilities).
 - [x] Verified production app commit 20fa735. A live Gemini Benign control appeared in History. A second blocked run immediately changed overview counts from 1 processed, 0 blocked, 1 benign, mean 0 to 2 processed, 1 blocked, 1 benign, mean 41. Its link opened the matching record. Deleting it in another tab updated the overview without refresh.
 - [x] Verified overview layout at 1366 x 768 (four cards, two panels), 768 x 1024 and 390 x 844 (two cards per row, stacked panels). The overview fit all three. At tablet width the existing Architecture flow below it extends the document 42 px beyond the viewport.
+
+## Post-event quality improvements
+
+- Selected work: typed comparison limits and API errors, regression coverage, accessible navigation and benchmark results, responsive architecture flow, security headers, and a requirement-to-evidence map. Branch verification is pending.
+- [x] Split the benchmark UI out of the dashboard, reused server-derived response types, centralized shared limits, switched API validation to structured issues, added a recoverable error page and a policy filter in History.
+- [x] Improved keyboard navigation, control labels, risk meters, table semantics, reduced motion, contrast and tablet flow wrapping. Added security headers and a README requirement-to-evidence map.
+- [x] Commands passed: npm test (62), npm run lint, npm run build, npm audit (zero vulnerabilities), npx --no-install tsc --noEmit, npm run test:coverage (98.34% lines, 91.19% branches for the four configured modules), and npm run test:e2e with PLAYWRIGHT_CHANNEL=msedge (6 passed). Both axe WCAG A/AA scans had zero detected violations. Browser tests covered 1366, 768 and 390 px; this is not a complete accessibility certification.
+- [x] The configured Gemini key was absent from tracked and nonignored working files and built browser assets. The local production build returned ALLOW for Benign control (baseline API_ERROR, protected LIVE_GEMINI), blocked the strict fixture before inference, and redacted the synthetic canary. History and live overview counts updated.
+- [x] Submitted production smoke: HTTP 200, 30 fixed cases, 21 true positives, zero false positives, strict input blocked before inference and canary redacted. The benign request returned ALLOW with API_ERROR on both paths. External evaluation score has not been rerun.

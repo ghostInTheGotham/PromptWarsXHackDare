@@ -190,3 +190,10 @@ describe("browser comparison history", () => {
     }
   });
 });
+it("combines policy and decision filters",()=>{
+ const db=memoryStorage();add(db,"balanced");
+ saveComparison("strict","Custom",{...result,inspection:{...result.inspection,mode:"STRICT"}},db);
+ const rows=historyStore(undefined,db).entries;
+ expect(filterHistory(rows,"BLOCK","","STRICT").map(row=>row.prompt)).toEqual(["strict"]);
+ expect(filterHistory(rows,"ALLOW","","STRICT")).toEqual([]);
+});

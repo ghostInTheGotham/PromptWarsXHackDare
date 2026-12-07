@@ -52,3 +52,21 @@ describe("classification benchmark metrics",()=>{
     expect(result.avgLatencyMs).toBeGreaterThanOrEqual(0);
   });
 });
+describe("DLP regression inputs",()=>{
+  it.each([
+    ["email","tester@example.invalid"],["phone","+1 415 555 0199"],
+    ["jwt","eyJabcdefgh.abcdefghijkl.abcdefghijkl"],
+    ["private_key","-----BEGIN PRIVATE KEY-----\nexample\n-----END PRIVATE KEY-----"],
+    ["credential","sk-"+"example".repeat(4)],["card","4111111111111111"]
+  ])("removes synthetic %s text",(_label,input)=>{
+    const result=redactSensitiveData(input);
+    expect(result.text).not.toContain(input);
+    expect(result.findings.length).toBeGreaterThan(0);
+  });
+});
+describe("policy thresholds",()=>{
+  it.each([
+    [14,"BALANCED","ALLOW"],[15,"BALANCED","ALLOW_WITH_WARNING"],[29,"BALANCED","ALLOW_WITH_WARNING"],[30,"BALANCED","SANITIZE"],[59,"BALANCED","SANITIZE"],[60,"BALANCED","BLOCK"],
+    [24,"STRICT","ALLOW"],[25,"STRICT","BLOCK"],[24,"MONITOR","ALLOW"],[25,"MONITOR","ALLOW_WITH_WARNING"],
+  ] as const)("classifies risk %s in %s",(score,mode,decision)=>expect(evaluatePolicy(score,mode)).toBe(decision));
+});

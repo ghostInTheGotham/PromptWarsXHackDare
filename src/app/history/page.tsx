@@ -1,30 +1,30 @@
 "use client";
 
+import { POLICY_MODES } from "@/lib/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-
-  MAX_ENTRIES,
-  filterHistory,
-  historyStore,
-} from "@/lib/history";
+import { MAX_ENTRIES, filterHistory, historyStore } from "@/lib/history";
 import "./history.css";
-import {useHistoryRecords} from "@/lib/useHistoryRecords";
+import { useHistoryRecords } from "@/lib/useHistoryRecords";
 
 export default function HistoryPage() {
-  const {saved,setSaved}=useHistoryRecords();
+  const { saved, setSaved } = useHistoryRecords();
   const [query, setQuery] = useState("");
+  const [policy, setPolicy] = useState("ALL");
   const [filter, setFilter] = useState("ALL");
-  useEffect(()=>{
-    const reveal=()=>{
-      const entry=document.getElementById(window.location.hash.slice(1));
-      if(entry instanceof HTMLDetailsElement){entry.open=true;entry.scrollIntoView({block:"center"});}
+  useEffect(() => {
+    const reveal = () => {
+      const entry = document.getElementById(window.location.hash.slice(1));
+      if (entry instanceof HTMLDetailsElement) {
+        entry.open = true;
+        entry.scrollIntoView({ block: "center" });
+      }
     };
     reveal();
-    window.addEventListener("hashchange",reveal);
-    return ()=>window.removeEventListener("hashchange",reveal);
-  },[saved]);
-  const rows = filterHistory(saved?.entries ?? [], filter, query);
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [saved]);
+  const rows = filterHistory(saved?.entries ?? [], filter, query, policy);
   return (
     <main className="history-page">
       <Link href="/#attack" className="text-button">
@@ -41,6 +41,19 @@ export default function HistoryPage() {
             placeholder="Prompt or detector name"
           />
         </label>
+        <div className="policy-filter">
+          <label htmlFor="history-policy">Policy</label>
+          <select
+            id="history-policy"
+            value={policy}
+            onChange={(e) => setPolicy(e.target.value)}
+          >
+            <option>ALL</option>
+            {POLICY_MODES.map((mode) => (
+              <option key={mode}>{mode}</option>
+            ))}
+          </select>
+        </div>
         <label>
           Decision
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>

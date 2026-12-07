@@ -16,4 +16,6 @@
 
 **Results suitable for the entry:** The 30-case local suite detected 21 of 21 malicious inputs and passed all nine benign controls. Five separate strict-policy fixtures blocked before generation. Both benign live controls matched their expected answer on both Gemini paths. Attack baselines use deterministic fixtures. Live adversarial attack-success reduction remains unverified.
 
-**Release tested:** 48000aa1d4b6e42cb24e6093b63abf1275f68012, manually deployed to Vercel production. The submission packet and checkpoint are subsequent documentation changes.
+**Earlier release tested:** 48000aa1d4b6e42cb24e6093b63abf1275f68012, manually deployed to Vercel production. The submission packet and checkpoint are subsequent documentation changes.
+
+The submitted overview release is `20fa735`. Verification is recorded in `8169686`. The separate evaluation-improvements branch contains the updated [requirement-to-evidence map](README.md#problem-statement-alignment). External scoring remains pending.

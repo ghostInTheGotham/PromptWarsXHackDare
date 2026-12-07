@@ -107,7 +107,7 @@ export function Overview({ navigate }: { navigate: (id: string) => void }) {
               categories.map(([id, count]) => (
                 <div className="category-row" key={id}>
                   <span>{detectorName(id)}</span>
-                  <div className="bar-track">
+                  <div className="bar-track" role="meter" aria-label={detectorName(id)+" detections"} aria-valuemin={0} aria-valuemax={total} aria-valuenow={count}>
                     <div
                       className="bar-fill"
                       style={{ width: (100 * count) / categories[0][1] + "%" }}

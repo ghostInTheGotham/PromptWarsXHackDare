@@ -1,5 +1,6 @@
 "use client";
 
+import {POLICY_MODES} from "./contracts";
 import { z } from "zod";
 
 export const HISTORY_KEY = "promptshield.history.v1";
@@ -46,7 +47,7 @@ const fields = z.object({
     "Canary exfiltration",
     "Jailbreak attempt",
   ]),
-  policy: z.enum(["BALANCED", "STRICT", "MONITOR"]),
+  policy: z.enum(POLICY_MODES),
   decision,
   risk: z.number().int().min(0).max(100),
   detectors: z.array(z.string().regex(/^[a-z_]{1,45}$/)).max(32),
@@ -175,11 +176,13 @@ export function filterHistory(
   records: HistoryRecord[],
   filter: string,
   query: string,
+  policy = "ALL",
 ) {
   const term = query.toLowerCase().trim();
   return records.filter(
     (r) =>
       (filter === "ALL" || r.decision === filter) &&
+      (policy === "ALL" || r.policy === policy) &&
       [r.prompt, ...r.detectors].some((v) => v.toLowerCase().includes(term)),
   );
 }

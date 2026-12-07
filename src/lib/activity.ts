@@ -1,3 +1,4 @@
+import {DETECTION_THRESHOLD} from "./contracts";
 import type { HistoryRecord } from "./history";
 export const ranges = [
   "Current session",
@@ -34,7 +35,7 @@ export function activity(
   return {
     total: rows.length,
     blocked: rows.filter((r) => r.decision === "BLOCK").length,
-    benign: rows.filter((r) => r.decision === "ALLOW" && r.risk < 30).length,
+    benign: rows.filter((r) => r.decision === "ALLOW" && r.risk < DETECTION_THRESHOLD).length,
     mean: rows.length ? rows.reduce((n, r) => n + r.risk, 0) / rows.length : 0,
     categories: [...counts.entries()].sort(
       (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),

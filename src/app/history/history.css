@@ -70,3 +70,4 @@
     width: 100%;
   }
 }
+.policy-filter { display: grid; gap: 6px; }
