@@ -67,4 +67,6 @@ Check the local branch against origin/main, inspect the release record below, an
 
 - [x] Added a dedicated History page and browser-only storage for completed Attack Lab comparisons. Retention defaults to 50 entries and can be reduced. The list supports search, decision filters, expansion, individual deletion and confirmed clearing.
 - [x] Local verification passed with 34 tests, including 10 browser storage tests. Lint and production build passed. The dependency audit reported zero known vulnerabilities.
-- [ ] Production browser verification pending deployment.
+- [x] Released application commit `3cf99f1` to [production History](https://promptshield-eta.vercel.app/history), Vercel deployment `dpl_AeVx3X6Ju5zqQEyShTtAShTiyMAR`.
+- [x] Verified completed comparisons through the public navigation at desktop (1366 × 768) and mobile (390 × 844) viewport sizes. Each run added one entry. The expanded desktop record showed BLOCK, risk 82/100, BALANCED, a simulated baseline and a pre-model protected block. Neither viewport had horizontal overflow.
+- [x] Verified reload persistence, detector search, decision filtering, individual deletion and both cancel and confirm for Clear history. A simulated browser quota failure left the production comparison visible with a non-blocking notice.
