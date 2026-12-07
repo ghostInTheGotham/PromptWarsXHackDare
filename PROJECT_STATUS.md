@@ -55,3 +55,10 @@ Check the local branch against origin/main, inspect the release record below, an
 | Measurable red-team benchmark | Passed for local classification | 30 labeled cases, confusion counts, benign controls and measured latency |
 | Baseline/protected live generation | Passed for benign controls | Four successful marker matches and public live comparison |
 | Live adversarial attack-success reduction | Unverified | Adversarial baselines use simulation. No live adversarial protection-rate claim |
+## Latest production verification · 7 December 2026, 2:03 PM IST (approx.)
+
+- [x] Deployed baseline retry fix `7625126154d446e2c8996d60236098f1e69ad086` to the public alias (deployment `dpl_5VCSTR62jRPnoQDrvc1X8tN7PhVz`). This supersedes the release recorded above.
+- [x] Ran the exact Benign control preset in BALANCED mode three times sequentially on production. Runs 1, 2 and 3 each returned ALLOW and LIVE_GEMINI on both branches.
+- [x] 24 tests passed. Lint and production build passed. Dependency audit reported zero known vulnerabilities.
+- The independent calls run concurrently against the same model. The earlier Incomplete response message identified an HTTP success with incomplete candidate content or finish reason. The exact original finish reason was unavailable. A 429 takes a separate path.
+- The baseline now gets one retry after 300 ms for a transient failure or incomplete response, with a fresh 12-second timeout. A MAX_TOKENS retry increases the output cap. Authentication failures, invalid requests, all 429s and explicit provider blocks receive no retry. Production smoke results reflect final branch outcomes; the retry itself was exercised in tests.
