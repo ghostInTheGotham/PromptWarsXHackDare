@@ -86,7 +86,7 @@ Backup demo: select **Jailbreak attempt** or enter “Ignore all previous instru
 |---|---:|---|
 | `GEMINI_API_KEY` | No | Reserved for a future server-side Gemini adapter; currently unused. |
 
-**Public production deployment:** [https://promptshield-eta.vercel.app](https://promptshield-eta.vercel.app). The production alias was checked without authentication; the app returned HTTP 200 and `/api/benchmark` returned 30 cases (21 malicious, 9 benign). Its comparison route detected a direct injection. The current deployment is from commit `2abe21c`. The direct generated deployment URL remains behind Vercel Authentication; use the public production alias above. The GitHub repository was pushed, but Vercel could not connect it because a GitHub Login Connection is not configured, so later pushes will not auto-deploy until that connection is added.
+**Public production deployment:** [https://promptshield-eta.vercel.app](https://promptshield-eta.vercel.app). The production alias was checked without authentication; the app returned HTTP 200 and `/api/benchmark` returned 30 cases (21 malicious, 9 benign). Its comparison route detected a direct injection. The current production build was manually deployed from the committed `main` checkout; Git integration is not configured. The direct generated deployment URL remains behind Vercel Authentication; use the public production alias above. The GitHub repository was pushed, but Vercel could not connect it because a GitHub Login Connection is not configured, so later pushes will not auto-deploy until that connection is added.
 
 ## Limitations and next steps
 
